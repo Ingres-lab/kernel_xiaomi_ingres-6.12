@@ -114,7 +114,9 @@ def define_single_android_build(
             ":{}_vendor_dlkm_modules_list_generated".format(stem),
         ],
         outs = ["{}/system_dlkm.modules.load".format(stem)],
-        cmd = """
+        # ingres (waipio) has no system_dlkm partition: list nothing there, so every
+        # GKI module in the dist (bluetooth, rfkill, ...) is installed to vendor_dlkm.
+        cmd = 'touch "$@"' if stem.startswith("waipio") else """
           for file in $(SRCS); do
             case "$$file" in
               */system_dlkm.modules.load)
