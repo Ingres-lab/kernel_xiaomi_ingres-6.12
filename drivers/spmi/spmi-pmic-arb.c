@@ -1178,17 +1178,24 @@ static int pmic_arb_get_obsrvr_chnls_v2(struct platform_device *pdev)
 	struct spmi_pmic_arb *pmic_arb = platform_get_drvdata(pdev);
 	struct resource *res;
 
-	pmic_arb->rd_base = devm_platform_ioremap_resource_byname(pdev, "obsrvr");
-	if (IS_ERR(pmic_arb->rd_base))
-		return PTR_ERR(pmic_arb->rd_base);
-
-	pmic_arb->wr_base = devm_platform_ioremap_resource_byname(pdev, "chnls");
-	if (IS_ERR(pmic_arb->wr_base))
-		return PTR_ERR(pmic_arb->wr_base);
+	/*
+	 * waipio describes its two v7 SPMI buses as two arbiter devices that
+	 * share "obsrvr" and "chnls": map them without requesting the region
+	 * (as the 6.6 driver did), or the second bus fails with -EBUSY.
+	 */
+	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "obsrvr");
+	if (!res)
+		return -EINVAL;
+	pmic_arb->rd_base = devm_ioremap(&pdev->dev, res->start, resource_size(res));
+	if (!pmic_arb->rd_base)
+		return -ENOMEM;
 
 	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "chnls");
 	if (!res)
 		return -EINVAL;
+	pmic_arb->wr_base = devm_ioremap(&pdev->dev, res->start, resource_size(res));
+	if (!pmic_arb->wr_base)
+		return -ENOMEM;
 	pmic_arb->wr_base_phys = res->start;
 
 	return 0;
