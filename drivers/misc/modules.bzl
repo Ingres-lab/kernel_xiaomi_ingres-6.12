@@ -81,6 +81,17 @@ def register_modules(registry):
         ],
     )
 
+    # ingres bring-up: panic on reboot so the minidump keeps the log
+    registry.register(
+        name = "drivers/misc/neo_reboot_trap",
+        out = "neo_reboot_trap.ko",
+        config = "CONFIG_NEO_REBOOT_TRAP",
+        srcs = [
+            # do not sort
+            "drivers/misc/neo_reboot_trap.c",
+        ],
+    )
+
     # ingres: WL2866D camera PMIC
     registry.register(
         name = "drivers/misc/wl2866d",

@@ -105,6 +105,12 @@ config SLG4DC_SIGNAL_IC
 
 source "$(KCONFIG_EXT_PREFIX)drivers/misc/hwid/Kconfig"
 
+config NEO_REBOOT_TRAP
+	tristate "Panic on reboot (bring-up aid)"
+	help
+	  Turns every reboot, halt and power-off into a panic so the Qualcomm
+	  minidump keeps the kernel log. Load only in bring-up test sets.
+
 config LDO_WL2866D
 	tristate "WL2866D camera PMIC"
 	depends on I2C && REGULATOR

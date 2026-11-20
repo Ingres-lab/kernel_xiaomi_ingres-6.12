@@ -193,6 +193,7 @@ waipio_perf_config = {
     "CONFIG_MTD_BLOCK2MTD": "m",
     "CONFIG_MTD_OF_PARTS": "m",
     "CONFIG_MTD_OOPS": "m",
+    "CONFIG_NEO_REBOOT_TRAP": "m",
     "CONFIG_NITRO_ENCLAVES": "n",
     "CONFIG_NL80211_TESTMODE": "y",
     "CONFIG_NLS_UCS2_UTILS": "m",
