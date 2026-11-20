@@ -10,6 +10,22 @@
 #include <linux/reboot.h>
 #include <linux/sched.h>
 #include <linux/sched/task.h>
+#include <linux/sysrq.h>
+#include <linux/workqueue.h>
+
+/* neo_reboot_trap.panic_after=N (kernel cmdline): panic N s after load, for hangs */
+static unsigned int panic_after;
+module_param(panic_after, uint, 0444);
+
+static void neo_panic_after_fn(struct work_struct *w)
+{
+	pr_emerg("neo_reboot_trap: timed panic after %u s: blocked tasks, CPU backtraces\n",
+		 panic_after);
+	handle_sysrq('w');
+	handle_sysrq('l');
+	panic("neo_reboot_trap: timed panic after %u s", panic_after);
+}
+static DECLARE_DELAYED_WORK(neo_panic_after_work, neo_panic_after_fn);
 
 static int neo_reboot_trap(struct notifier_block *nb, unsigned long code, void *arg)
 {
@@ -35,7 +51,9 @@ static struct notifier_block neo_reboot_nb = {
 
 static int __init neo_reboot_trap_init(void)
 {
-	pr_info("neo_reboot_trap: armed\n");
+	pr_info("neo_reboot_trap: armed, panic_after=%u\n", panic_after);
+	if (panic_after)
+		schedule_delayed_work(&neo_panic_after_work, msecs_to_jiffies(panic_after * 1000));
 	return register_reboot_notifier(&neo_reboot_nb);
 }
 module_init(neo_reboot_trap_init);
