@@ -2224,7 +2224,8 @@ static int spmi_pmic_arb_bus_init(struct platform_device *pdev,
 				  struct device_node *node,
 				  struct spmi_pmic_arb *pmic_arb)
 {
-	int bus_index = pmic_arb->buses_available;
+	int slot = pmic_arb->buses_available;
+	u32 bus_index = slot;
 	struct spmi_pmic_arb_bus *bus;
 	struct device *dev = &pdev->dev;
 	struct spmi_controller *ctrl;
@@ -2244,7 +2245,20 @@ static int spmi_pmic_arb_bus_init(struct platform_device *pdev,
 
 	bus = spmi_controller_get_drvdata(ctrl);
 
-	pmic_arb->buses[bus_index] = bus;
+	pmic_arb->buses[slot] = bus;
+
+	/*
+	 * Legacy mode (one arbiter node per bus, e.g. waipio's c42d000 and
+	 * c432000): each node registers a single bus, so the slot is always 0.
+	 * The hardware bus comes from qcom,bus-id, as in the 6.6 driver; it
+	 * selects the APID range and must give each controller its own name.
+	 */
+	if (node == dev->of_node &&
+	    !of_property_read_u32(node, "qcom,bus-id", &bus_index) &&
+	    bus_index >= PMIC_ARB_MAX_BUSES) {
+		dev_err(dev, "invalid qcom,bus-id %u\n", bus_index);
+		return -EINVAL;
+	}
 
 	raw_spin_lock_init(&bus->lock);
 
@@ -2307,7 +2321,7 @@ static int spmi_pmic_arb_bus_init(struct platform_device *pdev,
 		return ret;
 
 	if (irq > 0) {
-		dev_dbg(&pdev->dev, "adding irq domain for bus %d\n", bus_index);
+		dev_dbg(&pdev->dev, "adding irq domain for bus %u\n", bus_index);
 
 		bus->domain = irq_domain_add_tree(node,
 						  &pmic_arb_irq_domain_ops, bus);
@@ -2323,7 +2337,7 @@ static int spmi_pmic_arb_bus_init(struct platform_device *pdev,
 	}
 
 	ctrl->dev.of_node = node;
-	dev_set_name(&ctrl->dev, "spmi-%d", bus_index);
+	dev_set_name(&ctrl->dev, "spmi-%u", bus_index);
 
 	ret = devm_spmi_controller_add(dev, ctrl);
 	if (ret)
