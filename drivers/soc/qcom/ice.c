@@ -23,6 +23,9 @@
 
 #include <soc/qcom/ice.h>
 #include <linux/qtee_shmbridge.h>
+#if IS_ENABLED(CONFIG_QCOM_TMECOM_HWKM)
+#include <linux/tme_hwkm_master.h>
+#endif
 
 #define AES_256_XTS_KEY_SIZE			64
 
@@ -68,6 +71,11 @@
 
 #define QCOM_ICE_LUT_KEYS_CRYPTOCFG_OFFSET	0x80
 
+#define QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL		0x101C
+#define QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_STATUS		0x1020
+#define QCOM_ICE_HWKM_TPKEY_EN				BIT(8)
+#define QCOM_ICE_HWKM_ICE_SLAVE_TPKEY_VAL		0x18C
+#define QCOM_ICE_HWKM_TPKEY_MAX_RETRIES			1000
 #define QCOM_ICE_HWKM_REG_OFFSET	0x8000
 #define HWKM_OFFSET(reg)		((reg) + QCOM_ICE_HWKM_REG_OFFSET)
 
@@ -344,6 +352,64 @@ static int translate_hwkm_slot(struct qcom_ice *ice, int slot)
 }
 
 #if IS_ENABLED(CONFIG_SCSI_UFS_CRYPTO_QTI) || IS_ENABLED(CONFIG_MMC_CRYPTO_QTI)
+#if IS_ENABLED(CONFIG_QCOM_TMECOM_HWKM)
+static bool qcom_ice_is_tpkey_set(struct qcom_ice *ice)
+{
+	u32 val;
+
+	val = qcom_ice_readl(ice,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_STATUS));
+
+	return ((val >> 8) == 0x1);
+}
+
+static int qcom_ice_set_tpkey(struct qcom_ice *ice)
+{
+	struct tme_ext_err_info errinfo = {0};
+	int status;
+	int retries = 0;
+	u32 val;
+
+	val = qcom_ice_readl(ice,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL));
+	val &= ~QCOM_ICE_HWKM_TPKEY_EN;
+	qcom_ice_writel(ice, val,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL));
+	wmb();
+	qcom_ice_writel(ice, QCOM_ICE_HWKM_ICE_SLAVE_TPKEY_VAL,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL));
+	wmb();
+
+	status = tme_hwkm_master_broadcast_transportkey(&errinfo);
+	while ((status == -ENODEV || status == -EAGAIN) &&
+	       retries < QCOM_ICE_HWKM_TPKEY_MAX_RETRIES) {
+		usleep_range(8000, 12000);
+		status = tme_hwkm_master_broadcast_transportkey(&errinfo);
+		retries++;
+	}
+
+	val = qcom_ice_readl(ice,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL));
+	val &= ~QCOM_ICE_HWKM_TPKEY_EN;
+	qcom_ice_writel(ice, val,
+		HWKM_OFFSET(QCOM_ICE_REG_HWKM_TPKEY_RECEIVE_CTL));
+	wmb();
+
+	if (status) {
+		dev_err(ice->dev,
+			"HWKM transport key broadcast failed: %d\n", status);
+		return status;
+	}
+
+	if (!qcom_ice_is_tpkey_set(ice)) {
+		dev_err(ice->dev, "HWKM transport key not latched by ICE\n");
+		return -EINVAL;
+	}
+
+	return 0;
+}
+#endif
+
 static int qcom_ice_program_wrapped_key(struct qcom_ice *ice,
 					const struct blk_crypto_key *key,
 					u8 data_unit_size, int slot)
@@ -366,6 +432,15 @@ static int qcom_ice_program_wrapped_key(struct qcom_ice *ice,
 	}
 
 	return err;
+#endif
+
+#if IS_ENABLED(CONFIG_QCOM_TMECOM_HWKM)
+	/* waipio HWKM v2: the transport key must be latched before TZ takes wrapped keys */
+	if (ice->use_hwkm && !qcom_ice_is_tpkey_set(ice)) {
+		err = qcom_ice_set_tpkey(ice);
+		if (err)
+			return err;
+	}
 #endif
 
 	memset(&cfg, 0, sizeof(cfg));

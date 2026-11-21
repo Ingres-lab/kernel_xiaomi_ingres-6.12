@@ -345,6 +345,7 @@ waipio_perf_config = {
     "CONFIG_QCOM_STATS": "m",
     "CONFIG_QCOM_SYSMON": "m",
     "CONFIG_QCOM_SYSMON_SUBSYSTEM_STATS": "m",
+    "CONFIG_QCOM_TMECOM_HWKM": "m",
     "CONFIG_QCOM_TSENS": "m",
     "CONFIG_QCOM_TZMEM": "m",
     "CONFIG_QCOM_TZMEM_MODE_SHMBRIDGE": "y",

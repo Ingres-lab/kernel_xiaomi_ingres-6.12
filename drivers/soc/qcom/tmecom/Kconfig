@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config QCOM_TMECOM_HWKM
+	tristate "TMECom QMP client with the HWKM master API (6.6, ingres)"
+	depends on MSM_QMP
+	help
+	  The Neo 6.6 TMECom client: talks to TME over QMP and exports the
+	  HWKM master calls. qcom_ice uses it to broadcast the HWKM transport
+	  key before programming hardware-wrapped keys (waipio). Kept apart
+	  from MSM_TMECOM_QMP so the securemsm tmecom-intf_dlkm stays a stub.

@@ -963,6 +963,25 @@ def register_modules(registry):
         ],
     )
 
+    # ingres: the 6.6 TMECom client (HWKM transport key for qcom_ice)
+    registry.register(
+        name = "drivers/soc/qcom/tmecom/tmecom-intf",
+        out = "tmecom-intf.ko",
+        config = "CONFIG_QCOM_TMECOM_HWKM",
+        srcs = [
+            # do not sort
+            "drivers/soc/qcom/tmecom/tmecom.c",
+            "drivers/soc/qcom/tmecom/tmecom.h",
+            "drivers/soc/qcom/tmecom/tmelog.c",
+            "drivers/soc/qcom/tmecom/tme_hwkm_master.c",
+            "drivers/soc/qcom/tmecom/tme_hwkm_master_intf.h",
+        ],
+        deps = [
+            # do not sort
+            "drivers/mailbox/msm_qmp",
+        ],
+    )
+
     registry.register(
         name = "drivers/soc/qcom/qcom_ice",
         out = "qcom_ice.ko",
@@ -980,6 +999,7 @@ def register_modules(registry):
             "drivers/virt/gunyah/gh_dbl",
             "arch/arm64/gunyah/gh_arm_drv",
             "drivers/soc/qcom/hwkm",
+            "drivers/soc/qcom/tmecom/tmecom-intf",
         ],
     )
 
