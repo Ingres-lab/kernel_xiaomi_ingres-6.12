@@ -630,6 +630,16 @@ int qcom_scm_kgsl_init_regs(u32 gpu_req)
 	if (!scm_dev)
 		return -ENODEV;
 
+	/*
+	 * Neo (ingres): as on 6.6, ask TZ first. The waipio TZ does not implement
+	 * GPU_INIT_REGS; issued blindly it fails with -EIO, which kgsl treats as
+	 * fatal (open(/dev/kgsl-3d0) -> EIO, no EGL config, SurfaceFlinger aborts).
+	 * -EOPNOTSUPP is ignored by gen7_scm_gpu_init_cx_regs().
+	 */
+	if (!__qcom_scm_is_call_available(scm_dev, QCOM_SCM_SVC_GPU,
+					  QCOM_SCM_SVC_GPU_INIT_REGS))
+		return -EOPNOTSUPP;
+
 	return qcom_scm_call(scm_dev, &desc, NULL);
 }
 EXPORT_SYMBOL_GPL(qcom_scm_kgsl_init_regs);
