@@ -1469,6 +1469,13 @@ static const struct frac_entry frac_table_pixel[] = {
 	{ 4, 9 },
 	{ 1, 1 },
 	{ 2, 3 },
+	/*
+	 * Neo (ingres): the 6.6 Qualcomm table also had these. The L10 DSC panel needs
+	 * pclk = dsiclk * 4/15 (550 MHz -> 146.67 MHz); without it every DSI link
+	 * restart after the splash failed (clk_set_rate -EINVAL) and the panel froze.
+	 */
+	{ 16, 35 },
+	{ 4, 15 },
 	{ }
 };
 
