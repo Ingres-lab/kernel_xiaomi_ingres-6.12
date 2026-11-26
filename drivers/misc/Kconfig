@@ -111,6 +111,12 @@ config NEO_REBOOT_TRAP
 	  Turns every reboot, halt and power-off into a panic so the Qualcomm
 	  minidump keeps the kernel log. Load only in bring-up test sets.
 
+config NEO_DPMDUMP
+	tristate "Report freed devices left on dpm_list (bring-up aid)"
+	help
+	  Debug-only: walks the PM device list (address passed as a module
+	  parameter) and logs entries whose struct device looks freed.
+
 config LDO_WL2866D
 	tristate "WL2866D camera PMIC"
 	depends on I2C && REGULATOR

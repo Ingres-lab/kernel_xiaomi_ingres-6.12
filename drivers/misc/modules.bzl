@@ -92,6 +92,17 @@ def register_modules(registry):
         ],
     )
 
+    # ingres bring-up: report freed devices left on dpm_list (suspend panic)
+    registry.register(
+        name = "drivers/misc/neo_dpmdump",
+        out = "neo_dpmdump.ko",
+        config = "CONFIG_NEO_DPMDUMP",
+        srcs = [
+            # do not sort
+            "drivers/misc/neo_dpmdump.c",
+        ],
+    )
+
     # ingres: WL2866D camera PMIC
     registry.register(
         name = "drivers/misc/wl2866d",
