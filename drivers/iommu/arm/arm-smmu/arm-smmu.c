@@ -2947,9 +2947,29 @@ static void arm_smmu_get_resv_regions(struct device *dev,
 		if (!np)
 			np = dev->of_node;
 
-		if (of_property_present(np, "qcom,iommu-dma-addr-pool"))
-			WARN(1, "%s: qcom,iommu-dma-addr-pool is deprecated. Switch to using iommu-addresses.",
-				dev_name(dev));
+		u64 base, end;
+
+		/*
+		 * Neo: 6.6-era window. Reserve everything outside it, which is
+		 * what the equivalent iommu-addresses entries would produce.
+		 */
+		if (!qcom_iommu_legacy_dma_window(np, &base, &end)) {
+			dev_info_once(dev, "legacy qcom,iommu-dma-addr-pool %llx-%llx\n",
+				      base, end);
+			if (base) {
+				region = iommu_alloc_resv_region(0, base, 0,
+						IOMMU_RESV_RESERVED, GFP_KERNEL);
+				if (region)
+					list_add_tail(&region->list, head);
+			}
+			if (end < SZ_4G - 1) {
+				region = iommu_alloc_resv_region(end + 1,
+						SZ_4G - 1 - end, 0,
+						IOMMU_RESV_RESERVED, GFP_KERNEL);
+				if (region)
+					list_add_tail(&region->list, head);
+			}
+		}
 	}
 
 	region = iommu_alloc_resv_region(MSI_IOVA_BASE, MSI_IOVA_LENGTH,

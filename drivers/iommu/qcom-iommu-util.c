@@ -271,12 +271,18 @@ int qcom_iommu_get_fast_iova_range(struct device *dev, dma_addr_t *ret_iova_base
 	 * Legacy property - should be removed post kernel version 6.6.
 	 */
 	if (of_property_present(np, "qcom,iommu-dma-addr-pool")) {
-		WARN(1, "qcom,iommu-dma-addr-pool is deprecated. Switch to using iommu-addresses.");
-		return -EINVAL;
-	}
+		u64 base, end;
 
-	ret = get_iova_range_from_iommu_addresses(dev, &dma_range,
-						  fastmap_max_iova);
+		/* Neo: honour the 6.6 window instead of failing the domain */
+		ret = qcom_iommu_legacy_dma_window(np, &base, &end);
+		if (ret)
+			return ret;
+		dma_range.base = base;
+		dma_range.end = min_t(u64, end, fastmap_max_iova);
+	} else {
+		ret = get_iova_range_from_iommu_addresses(dev, &dma_range,
+							  fastmap_max_iova);
+	}
 	if (ret && ret != -ENODEV) {
 		dev_err(dev, "Parsing iommu-addresses into set failed with %d\n", ret);
 		return ret;

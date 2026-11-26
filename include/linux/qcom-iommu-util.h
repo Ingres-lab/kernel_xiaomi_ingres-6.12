@@ -8,6 +8,7 @@
 #define __QCOM_IOMMU_UTIL_H
 
 #include <linux/iommu.h>
+#include <linux/of.h>
 #include <linux/dma-mapping.h>
 #include <linux/iova.h>
 
@@ -101,6 +102,28 @@ struct qcom_iommu_ops {
 	struct iommu_domain_ops domain_ops;
 };
 int register_qcom_iommu_ops(struct qcom_iommu_ops *ops);
+
+/*
+ * Neo (ingres 6.12 port): the waipio techpack DT still uses the 6.6-era
+ * "qcom,iommu-dma-addr-pool = <base size>" (one 32-bit cell each, the usable
+ * IOVA window). 6.12 rejects it in favour of iommu-addresses; we keep honouring
+ * it so the 6.6 device tree works unchanged. Returns 0 and the inclusive
+ * window, or -ENODEV when the property is absent.
+ */
+static inline int qcom_iommu_legacy_dma_window(struct device_node *np,
+					       u64 *base, u64 *end)
+{
+	u32 cells[2];
+
+	if (!np || of_property_read_u32_array(np, "qcom,iommu-dma-addr-pool",
+					      cells, 2))
+		return -ENODEV;
+	if (!cells[1])
+		return -EINVAL;
+	*base = cells[0];
+	*end = (u64)cells[0] + cells[1] - 1;
+	return 0;
+}
 
 struct device_node *qcom_iommu_group_parse_phandle(struct device *dev);
 int qcom_iommu_get_fast_iova_range(struct device *dev,
