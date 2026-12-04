@@ -360,8 +360,7 @@ static int sensors_ssc_probe(struct platform_device *pdev)
 	rproc_phandle = be32_to_cpup(prop->value);
 	slpi = rproc_get_by_phandle(rproc_phandle);
 	if (!slpi) {
-		dev_err(&pdev->dev, "%s: fail to get rproc\n", __func__);
-		return -EPROBE_DEFER;
+		return dev_err_probe(&pdev->dev, -EPROBE_DEFER, "%s: fail to get rproc\n", __func__);
 	}
 
 	ret = slpi_loader_init_sysfs(pdev);

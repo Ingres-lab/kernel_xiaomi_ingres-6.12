@@ -1013,8 +1013,11 @@ static int register_smp2p_out(struct device *dev, char *node_name,
 				    qcom_smem_state_get(dev, "rdbg-smp2p-out",
 						&gpio_info_ptr->smem_bit);
 			if (IS_ERR_OR_NULL(gpio_info_ptr->smem_state)) {
-				pr_err("rdbg: failed get smem state\n");
-				return PTR_ERR(gpio_info_ptr->smem_state);
+				int err = gpio_info_ptr->smem_state ?
+					PTR_ERR(gpio_info_ptr->smem_state) : -ENODEV;
+
+				/* smp2p not up yet: retried via probe deferral */
+				return dev_err_probe(dev, err, "rdbg: failed get smem state\n");
 			}
 		}
 		return 0;
@@ -1065,8 +1068,9 @@ static int rdbg_probe(struct platform_device *pdev)
 			err = register_smp2p_out(dev, node_name,
 			&rdbgdevice->rdbg_data[minor].out);
 			if (err) {
-				pr_err("%s: register_smp2p_out failed for %s\n",
-				__func__, proc_info[minor].name);
+				if (err != -EPROBE_DEFER)
+					pr_err("%s: register_smp2p_out failed for %s\n",
+						__func__, proc_info[minor].name);
 				goto bail;
 			}
 		}
