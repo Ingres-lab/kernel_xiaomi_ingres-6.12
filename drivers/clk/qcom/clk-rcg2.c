@@ -1476,6 +1476,14 @@ static const struct frac_entry frac_table_pixel[] = {
 	 */
 	{ 16, 35 },
 	{ 4, 15 },
+	/*
+	 * The 6.12 DSI 5nm PLL hands the pixel RCG dsiclk = 183.33 MHz (splash) or
+	 * 275 MHz (after a link restart) instead of 6.6's 550 MHz; pclk0 stays
+	 * 146.67 MHz, i.e. 4/5 and 8/15 of those (rd56, kprobed: every table
+	 * entry rounded the PLL to 275 MHz and clk_set_rate(pclk0) got -EINVAL).
+	 */
+	{ 4, 5 },
+	{ 8, 15 },
 	{ }
 };
 
