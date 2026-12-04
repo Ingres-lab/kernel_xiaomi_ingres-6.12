@@ -1804,9 +1804,16 @@ static void qcom_slim_ngd_up_worker(struct work_struct *work)
 
 	ctrl = container_of(work, struct qcom_slim_ngd_ctrl, ngd_up_work);
 
-	/* Make sure qmi service is up before continuing */
-	if (!wait_for_completion_interruptible_timeout(&ctrl->qmi_up,
-						       msecs_to_jiffies(MSEC_PER_SEC))) {
+	/*
+	 * Make sure qmi service is up before continuing. Neo: the ADSP SLIMbus
+	 * QMI service can take several seconds after the ADSP "up" notification
+	 * on 6.12; with 1 s the worker gave up for good ("QMI wait timeout") and
+	 * the NGD (BT audio over SLIMbus) was never enabled.
+	 */
+	/* a later ADSP up notify finds QMI already connected: nothing to wait for */
+	if (!ctrl->qmi.handle &&
+	    !wait_for_completion_interruptible_timeout(&ctrl->qmi_up,
+						       msecs_to_jiffies(15 * MSEC_PER_SEC))) {
 		dev_err(ctrl->dev, "QMI wait timeout\n");
 		return;
 	}
