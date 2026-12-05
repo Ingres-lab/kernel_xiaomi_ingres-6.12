@@ -183,7 +183,7 @@ static int request_vreg_gpio(struct fpc1020_data *fpc1020, bool enable)
 		rc = fpc1020_request_named_gpio(fpc1020, "fpc,gpio_vdd1v8",
 						&fpc1020->vdd1v8_gpio);
 		if (rc == FPC_GPIO_NO_DEFINED) {
-			dev_err(dev, "fpc vdd1v8 gpio get failed! \n");
+			dev_info(dev, "fpc: no vdd1v8 gpio, supply is a regulator\n");
 			vreg_conf[0].gpio = FPC_GPIO_NO_DEFAULT;
 		} else if (rc == FPC_GPIO_REQUEST_FAIL) {
 			dev_err(dev, "fpc vdd1v8 gpio request failed! \n");
