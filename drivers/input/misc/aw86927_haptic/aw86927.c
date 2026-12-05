@@ -3509,7 +3509,7 @@ int aw86927_parse_dt(struct aw86927 *aw86927, struct device *dev,
 		rc = of_property_read_u32(child_node, "qcom,wf-repeat-count",
 					  &tmp);
 		if (rc < 0) {
-			aw_info("%s Read  qcom,wf-repeat-count failed !\n",
+			aw_dbg("%s Read  qcom,wf-repeat-count failed !\n",
 				__func__);
 		} else {
 			for (j = 0; j < ARRAY_SIZE(wf_repeat); j++)
@@ -3522,7 +3522,7 @@ int aw86927_parse_dt(struct aw86927 *aw86927, struct device *dev,
 		rc = of_property_read_u32(child_node, "qcom,wf-s-repeat-count",
 					  &tmp);
 		if (rc < 0) {
-			aw_info("%s Read  qcom,wf-s-repeat-count failed !\n",
+			aw_dbg("%s Read  qcom,wf-s-repeat-count failed !\n",
 				__func__);
 		} else {
 			for (j = 0; j < ARRAY_SIZE(wf_s_repeat); j++)
