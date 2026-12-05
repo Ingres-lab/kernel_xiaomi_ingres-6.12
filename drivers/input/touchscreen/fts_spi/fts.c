@@ -5953,11 +5953,10 @@ static int fts_get_charging_status(void)
 			logError(1,
 				 "%s %s Couldn't get DC online status, rc=%d\n",
 				 tag, __func__, rc);
-		else if (val.intval == 1)
+		power_supply_put(dc_psy);	/* Neo: get_by_name takes a reference */
+		if (rc >= 0 && val.intval == 1)
 			return WIRELESS_CHARGING;
-	} else {
-		logError(1, "%s %s not found dc psy\n", tag, __func__);
-	}
+	}	/* Neo: no "wireless" psy on boards without a coil - not an error */
 	usb_psy = power_supply_get_by_name("usb");
 	if (usb_psy) {
 		rc = power_supply_get_property(usb_psy,
@@ -5967,7 +5966,8 @@ static int fts_get_charging_status(void)
 				1,
 				"%s %s Couldn't get usb online status, rc=%d\n",
 				tag, __func__, rc);
-		else if (val.intval == 1)
+		power_supply_put(usb_psy);
+		if (rc >= 0 && val.intval == 1)
 			return WIRED_CHARGING;
 	} else {
 		logError(1, "%s %s not found usb psy\n", tag, __func__);
