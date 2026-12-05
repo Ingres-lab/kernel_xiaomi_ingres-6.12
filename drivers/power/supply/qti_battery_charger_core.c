@@ -2764,11 +2764,10 @@ static void qti_battery_register_panel_notifier_work(struct work_struct *work)
 		cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
 				PANEL_EVENT_NOTIFIER_CLIENT_CHARGE, active_panel,
 				screen_state_for_charge_callback, (void *)pvt_data);
-		pr_err("ERROR: cookie:%p", cookie);
 		if (IS_ERR(cookie))
 			printk(KERN_ERR "%s:Failed to register for panel events\n", __func__);
 		else
-			printk(KERN_ERR "%s:panel_event_notifier_register register succeed\n", __func__);
+			pr_info("%s: panel event notifier registered\n", __func__);
 	} else if(retry_count > 0){
 		printk(KERN_ERR "%s:active_panel is NULL Failed to register for panel events\n", __func__);
 		retry_count--;
