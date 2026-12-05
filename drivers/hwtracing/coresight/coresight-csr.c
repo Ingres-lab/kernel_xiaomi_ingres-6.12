@@ -490,6 +490,8 @@ int of_get_coresight_csr_name(struct device_node *node, const char **csr_name)
 		return -EINVAL;
 
 	ret = of_property_read_string(csr_node, DEV_NAME_PROP, csr_name);
+	if (ret)
+		ret = of_property_read_string(csr_node, "coresight-name", csr_name);
 	of_node_put(csr_node);
 	return ret;
 }
@@ -1162,7 +1164,10 @@ static int csr_probe(struct platform_device *pdev)
 
 	/* Store the driver data pointer for use in exported functions */
 	spin_lock_init(&drvdata->spin_lock);
-	drvdata->csr.name = desc.name;
+	/* Sinks find their CSR by its DT name: register under it, not csrN. */
+	if (of_property_read_string(dev->of_node, DEV_NAME_PROP, &drvdata->csr.name) &&
+	    of_property_read_string(dev->of_node, "coresight-name", &drvdata->csr.name))
+		drvdata->csr.name = desc.name;
 
 	spin_lock(&csr_spinlock);
 	list_add_tail(&drvdata->csr.link, &csr_list);
